@@ -1910,6 +1910,7 @@ GameObject:
   - component: {fileID: 534904935}
   - component: {fileID: 534904937}
   - component: {fileID: 534904936}
+  - component: {fileID: 534904938}
   m_Layer: 5
   m_Name: Castle Health
   m_TagString: Untagged
@@ -1976,6 +1977,24 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 534904934}
   m_CullTransparentMesh: 1
+--- !u!114 &534904938
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 534904934}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 376217c748a126c41aaed6e32c4ebd39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CastleHealthHud
+  castleHealth: {fileID: 1911271550}
+  healthText: {fileID: 1100429426}
+  healthFill: {fileID: 1718956692}
+  healthyColor: {r: 0.5137255, g: 0.6784314, b: 0.49803922, a: 1}
+  warningColor: {r: 0.9098039, g: 0.7058824, b: 0.32156864, a: 1}
+  criticalColor: {r: 0.84705883, g: 0.32941177, b: 0.31764707, a: 1}
 --- !u!1 &549386407
 GameObject:
   m_ObjectHideFlags: 0
@@ -2723,6 +2742,7 @@ Transform:
   - {fileID: 443624029}
   - {fileID: 45603086}
   - {fileID: 1151249667}
+  - {fileID: 1335935445}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &776692531
@@ -3906,6 +3926,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameplayStats
   enemySpawner: {fileID: 443624030}
   killCounterText: {fileID: 1143830701}
+  castleHealth: {fileID: 1911271550}
 --- !u!1 &1189948734
 GameObject:
   m_ObjectHideFlags: 0
@@ -4489,6 +4510,53 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &1335935444
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1335935445}
+  - component: {fileID: 1335935446}
+  m_Layer: 0
+  m_Name: CastleDefeatHandler
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1335935445
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335935444}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 724347183}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1335935446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335935444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af5fe0ec3c091294a8f8e2b39316e10a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CastleDefeatHandler
+  castleHealth: {fileID: 1911271550}
+  enemySpawner: {fileID: 443624030}
+  playerInput: {fileID: 45603087}
 --- !u!1 &1355563178
 GameObject:
   m_ObjectHideFlags: 0
@@ -5714,6 +5782,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1911271549}
   - component: {fileID: 1911271548}
+  - component: {fileID: 1911271550}
   m_Layer: 0
   m_Name: Castle
   m_TagString: Untagged
@@ -5784,6 +5853,20 @@ Transform:
   - {fileID: 1508912705}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1911271550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1911271547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ec9a08e208a56148ae9af2306e255c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CastleHealth
+  maximumHealth: 100
+  enemySpawner: {fileID: 443624030}
 --- !u!1 &1929587877
 GameObject:
   m_ObjectHideFlags: 0
