@@ -28,6 +28,7 @@ public sealed class GameManager : MonoBehaviour
     public float RemainingCountdownTime { get; private set; }
     public float ConfiguredGameplayDuration => Mathf.Max(0.01f, gameplayDuration);
     public bool IsGameplayActive => initialized && CurrentState == GameState.Playing;
+    public FinalSessionResults? FinalResults { get; private set; }
 
     public event Action<GameState> GameStateChanged;
     public event Action<float> CountdownChanged;
@@ -90,6 +91,7 @@ public sealed class GameManager : MonoBehaviour
     private void InitializeSession()
     {
         CurrentState = GameState.Countdown;
+        FinalResults = null;
         Time.timeScale = 1f;
         SetGameplayEnabled(false);
         if (enemySpawner != null)
@@ -176,7 +178,10 @@ public sealed class GameManager : MonoBehaviour
         if (enemySpawner != null)
             enemySpawner.ClearAllEnemies();
         HideCountdown();
-        SetGameplayTime(result == GameState.Victory ? 0f : ReadGameplayClock());
+        float remaining = result == GameState.Victory ? 0f : ReadGameplayClock();
+        // CastleHealth publishes the last arrival and damage before CastleDestroyed.
+        FinalResults = new FinalSessionResults(result, sessionDuration, remaining, castleHealth, gameplayStats);
+        SetGameplayTime(remaining);
         GameStateChanged?.Invoke(result);
         GameEnded?.Invoke(result);
     }
