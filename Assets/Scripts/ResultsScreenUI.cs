@@ -112,6 +112,8 @@ public sealed class ResultsScreenUI : MonoBehaviour
             resultTitle.color = accent;
         if (accentLine != null)
             accentLine.color = accent;
+        if (castleHealthText != null)
+            castleHealthText.color = victory ? new Color32(179, 224, 170, 255) : lightText;
         if (restartButton != null && restartButton.targetGraphic != null)
             restartButton.targetGraphic.color = victory ? victoryAccent : gameOverButtonColor;
         if (restartButtonText != null)
