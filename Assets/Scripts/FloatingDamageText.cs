@@ -44,7 +44,7 @@ public sealed class FloatingDamageText : MonoBehaviour
 
     private void Update()
     {
-        if (!animating)
+        if (!animating || Time.timeScale <= 0f)
             return;
 
         float duration = Mathf.Max(0.01f, animationDuration);

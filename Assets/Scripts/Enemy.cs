@@ -58,7 +58,9 @@ public sealed class Enemy : MonoBehaviour
 
     private void Update()
     {
-        if (!MovementEnabled || IsDefeated || HasArrived || castleTarget == null || !castleTarget.isActiveAndEnabled)
+        float deltaTime = Time.deltaTime;
+        if (Time.timeScale <= 0f || deltaTime <= 0f || !MovementEnabled || IsDefeated ||
+            HasArrived || castleTarget == null || !castleTarget.isActiveAndEnabled)
             return;
 
         Vector2 center = transform.TransformPoint(bodyCollider.offset);
@@ -75,7 +77,7 @@ public sealed class Enemy : MonoBehaviour
             return;
         }
 
-        float travel = GetTravelDistance(Time.deltaTime);
+        float travel = GetTravelDistance(deltaTime);
         Vector2 step = toBoundary / distance * Mathf.Min(travel, remainingDistance);
         transform.position += (Vector3)step;
 

@@ -85,7 +85,7 @@ public sealed class EnemySpawner : MonoBehaviour
     private void Update()
     {
         float deltaTime = Time.deltaTime;
-        if (!IsSpawning || deltaTime <= 0f || Time.frameCount == scheduleChangedFrame)
+        if (!IsSpawning || Time.timeScale <= 0f || deltaTime <= 0f || Time.frameCount == scheduleChangedFrame)
             return;
 
         activeTime += deltaTime;

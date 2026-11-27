@@ -18,8 +18,21 @@ public sealed class PlayerInputController : MonoBehaviour
     private readonly List<Vector2> touchPresses = new List<Vector2>();
     private readonly List<Vector2> mousePresses = new List<Vector2>();
     private InputAction mousePress;
+    private bool inputEnabled = true;
 
-    public bool InputEnabled { get; set; } = true;
+    public bool InputEnabled
+    {
+        get => inputEnabled;
+        set
+        {
+            inputEnabled = value;
+            if (!value)
+            {
+                touchPresses.Clear();
+                mousePresses.Clear();
+            }
+        }
+    }
     public event Action<Vector3, EnemyType> EnemyTargeted;
 
     private void OnEnable()

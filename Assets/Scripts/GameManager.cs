@@ -49,6 +49,47 @@ public sealed class GameManager : MonoBehaviour
 
     private void Start()
     {
+        InitializeSession();
+    }
+
+    public void PauseGame()
+    {
+        if (!IsGameplayActive)
+            return;
+
+        float remaining = ReadGameplayClock();
+        if (remaining <= 0f)
+            return;
+
+        CurrentState = GameState.Paused;
+        Time.timeScale = 0f;
+        SetPlayerControlsEnabled(false);
+        SetGameplayTime(remaining);
+        GameStateChanged?.Invoke(CurrentState);
+    }
+
+    public void ResumeGame()
+    {
+        if (CurrentState != GameState.Paused)
+            return;
+
+        CurrentState = GameState.Playing;
+        Time.timeScale = 1f;
+        SetPlayerControlsEnabled(true);
+        GameStateChanged?.Invoke(CurrentState);
+    }
+
+    public void RestartGame()
+    {
+        if (!initialized || CurrentState == GameState.Countdown)
+            return;
+
+        InitializeSession();
+    }
+
+    private void InitializeSession()
+    {
+        CurrentState = GameState.Countdown;
         Time.timeScale = 1f;
         SetGameplayEnabled(false);
         if (enemySpawner != null)
@@ -60,7 +101,9 @@ public sealed class GameManager : MonoBehaviour
         if (damageTextManager != null)
             damageTextManager.ClearAllDamageTexts();
 
+        HideCountdown();
         sessionDuration = ConfiguredGameplayDuration;
+        gameplayStartedAt = 0d;
         countdownStartedAt = Time.timeAsDouble;
         initialized = true;
         SetGameplayTime(sessionDuration, refresh: true);
@@ -152,6 +195,11 @@ public sealed class GameManager : MonoBehaviour
                 enemySpawner.StartSpawning();
         }
 
+        SetPlayerControlsEnabled(enabled);
+    }
+
+    private void SetPlayerControlsEnabled(bool enabled)
+    {
         if (playerInput != null)
             playerInput.InputEnabled = enabled;
         if (castleHealth != null)
