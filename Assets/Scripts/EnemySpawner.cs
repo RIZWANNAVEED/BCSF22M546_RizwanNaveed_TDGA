@@ -58,6 +58,7 @@ public sealed class EnemySpawner : MonoBehaviour
     }
 
     public event Action<Enemy> EnemyReachedCastle;
+    public event Action<Enemy> EnemyDefeatedByPlayer;
 
     private void Awake()
     {
@@ -135,6 +136,23 @@ public sealed class EnemySpawner : MonoBehaviour
     {
         int index = (int)type;
         return index >= 0 && index < spawnedByType.Length ? spawnedByType[index] : 0;
+    }
+
+    public bool CanDefeatEnemy(Enemy enemy)
+    {
+        return enemy != null && enemy.isActiveAndEnabled && !enemy.HasArrived &&
+            !enemy.IsDefeated && activeEnemies.Contains(enemy);
+    }
+
+    public bool TryDefeatEnemy(Enemy enemy)
+    {
+        if (!CanDefeatEnemy(enemy) || !enemy.TryMarkDefeated())
+            return false;
+
+        activeEnemies.Remove(enemy);
+        RemoveEnemyObject(enemy);
+        EnemyDefeatedByPlayer?.Invoke(enemy);
+        return true;
     }
 
     private void TrySpawnEnemy()

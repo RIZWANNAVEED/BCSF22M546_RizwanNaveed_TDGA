@@ -20,6 +20,7 @@ public sealed class Enemy : MonoBehaviour
     public Collider2D CastleTarget => castleTarget;
     public float CurrentSpeed { get; private set; }
     public bool HasArrived { get; private set; }
+    public bool IsDefeated { get; private set; }
     public bool MovementEnabled { get; set; } = true;
 
     public event Action<Enemy> Arrived;
@@ -33,6 +34,9 @@ public sealed class Enemy : MonoBehaviour
     // Prefab instances receive the scene's castle collider from their caller.
     public void Initialize(Collider2D target)
     {
+        if (IsDefeated)
+            return;
+
         castleTarget = target;
         HasArrived = false;
         CurrentSpeed = enemyType == EnemyType.Progressive
@@ -40,9 +44,21 @@ public sealed class Enemy : MonoBehaviour
             : initialSpeed;
     }
 
+    internal bool TryMarkDefeated()
+    {
+        if (IsDefeated || HasArrived || !isActiveAndEnabled)
+            return false;
+
+        IsDefeated = true;
+        MovementEnabled = false;
+        CurrentSpeed = 0f;
+        bodyCollider.enabled = false;
+        return true;
+    }
+
     private void Update()
     {
-        if (!MovementEnabled || HasArrived || castleTarget == null || !castleTarget.isActiveAndEnabled)
+        if (!MovementEnabled || IsDefeated || HasArrived || castleTarget == null || !castleTarget.isActiveAndEnabled)
             return;
 
         Vector2 center = transform.TransformPoint(bodyCollider.offset);

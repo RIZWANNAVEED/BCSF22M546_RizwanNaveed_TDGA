@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 8676664565065146008}
   - component: {fileID: 6190491992120104815}
   - component: {fileID: 4235618781374148745}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: ProgressiveEnemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}

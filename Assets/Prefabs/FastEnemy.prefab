@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 4650778464694211548}
   - component: {fileID: 7201870467363914251}
   - component: {fileID: 8797163933712518416}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: FastEnemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
