@@ -27,6 +27,7 @@ public sealed class EnemySpawner : MonoBehaviour
     [SerializeField, Min(0)] private int progressiveSpawnWeight = 30;
 
     private readonly List<Enemy> activeEnemies = new List<Enemy>();
+    private readonly List<Enemy> defeatAnimations = new List<Enemy>();
     private readonly int[] spawnedByType = new int[3];
     private float activeTime;
     private float timeUntilNextSpawn;
@@ -60,6 +61,7 @@ public sealed class EnemySpawner : MonoBehaviour
     }
 
     public event Action<Enemy> EnemyReachedCastle;
+    public event Action<Enemy> EnemySpawned;
     public event Action<Enemy> EnemyDefeatedByPlayer;
 
     private void Awake()
@@ -85,6 +87,17 @@ public sealed class EnemySpawner : MonoBehaviour
 
     private void Update()
     {
+        for (int i = defeatAnimations.Count - 1; i >= 0; i--)
+        {
+            Enemy enemy = defeatAnimations[i];
+            if (enemy != null && !enemy.DefeatAnimationDone)
+                continue;
+
+            if (enemy != null)
+                RemoveEnemyObject(enemy);
+            defeatAnimations.RemoveAt(i);
+        }
+
         float deltaTime = Time.deltaTime;
         if (!IsSpawning || Time.timeScale <= 0f || deltaTime <= 0f || Time.frameCount == scheduleChangedFrame)
             return;
@@ -139,6 +152,12 @@ public sealed class EnemySpawner : MonoBehaviour
                 RemoveEnemyObject(enemy);
         }
         activeEnemies.Clear();
+        foreach (Enemy enemy in defeatAnimations)
+        {
+            if (enemy != null)
+                RemoveEnemyObject(enemy);
+        }
+        defeatAnimations.Clear();
     }
 
     public int GetSpawnedCount(EnemyType type)
@@ -170,14 +189,23 @@ public sealed class EnemySpawner : MonoBehaviour
             enemy.SetPendingAttack(false);
     }
 
-    public bool TryCompleteAttack(Enemy enemy)
+    public bool TryCompleteAttack(Enemy enemy) => CompleteAttack(enemy, true);
+
+    private bool CompleteAttack(Enemy enemy, bool animate)
     {
         if (!IsAvailableEnemy(enemy) || !enemy.IsPendingAttack || !enemy.TryMarkDefeated())
             return false;
 
         activeEnemies.Remove(enemy);
-        RemoveEnemyObject(enemy);
+        enemy.Arrived -= HandleArrival;
         EnemyDefeatedByPlayer?.Invoke(enemy);
+        if (animate)
+        {
+            enemy.AnimateDefeat();
+            defeatAnimations.Add(enemy);
+        }
+        else
+            RemoveEnemyObject(enemy);
         return true;
     }
 
@@ -185,7 +213,7 @@ public sealed class EnemySpawner : MonoBehaviour
     {
         // Called after combat is disabled, before final statistics are captured.
         for (int i = activeEnemies.Count - 1; i >= 0; i--)
-            TryCompleteAttack(activeEnemies[i]);
+            CompleteAttack(activeEnemies[i], false);
     }
 
     private void TrySpawnEnemy()
@@ -205,6 +233,7 @@ public sealed class EnemySpawner : MonoBehaviour
         activeEnemies.Add(enemy);
         TotalEnemiesSpawned++;
         spawnedByType[(int)enemy.Type]++;
+        EnemySpawned?.Invoke(enemy);
     }
 
     private Transform ChooseSpawnPoint()

@@ -163,12 +163,13 @@ public sealed class GamePresentation : MonoBehaviour
             return;
 
         EnemyType type = enemy.Type;
-        Vector3 position = enemy.transform.position;
+        Vector3 position = enemy.ShotTarget;
         Color color = type == EnemyType.Fast ? new Color32(195, 231, 126, 255) :
             type == EnemyType.Heavy ? new Color32(240, 128, 107, 255) : new Color32(210, 174, 247, 255);
         AddFragment(position, muzzleFlare, new Color32(255, 229, 182, 255), 0.16f, 0.48f, 0.76f, 0f, 1.6f);
         AddFragment(position, smokePuff, color, 0.34f, 0.28f, 1.6f, 0.29f, 2.15f);
         Burst(position, color, 13, 0.46f, 0.15f, 2.3f);
+        AddDust(enemy.FeetPosition, 3, 0.29f, 0.44f);
     }
 
     public void PlayStoneImpact(Vector3 position, int damage)

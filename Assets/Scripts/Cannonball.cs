@@ -21,7 +21,7 @@ public sealed class Cannonball : MonoBehaviour
         if (!HasLiveTarget(Target))
             return true;
 
-        Vector3 destination = Target.transform.position;
+        Vector3 destination = Target.ShotTarget;
         Vector3 offset = destination - transform.position;
         if (offset.sqrMagnitude > 0.000001f)
             Face(offset);

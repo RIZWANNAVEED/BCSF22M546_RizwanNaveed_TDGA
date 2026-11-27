@@ -4127,6 +4127,135 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1026283253
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1026283254}
+  - component: {fileID: 1026283255}
+  m_Layer: 0
+  m_Name: Character Voice
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1026283254
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1026283253}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1361566481}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &1026283255
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1026283253}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 100
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1036122763
 GameObject:
   m_ObjectHideFlags: 0
@@ -5197,6 +5326,7 @@ Transform:
   - {fileID: 1482461762}
   - {fileID: 178643804}
   - {fileID: 563780644}
+  - {fileID: 1026283254}
   m_Father: {fileID: 724347183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1361566482
@@ -5219,12 +5349,14 @@ MonoBehaviour:
   musicSource: {fileID: 1482461763}
   gameplaySource: {fileID: 178643805}
   uiSource: {fileID: 563780645}
+  characterVoiceSource: {fileID: 1026283255}
   countdownTick: {fileID: 8300000, guid: 8cfb3f6096778e749b40db88ffe2bb4f, type: 3}
   gameStart: {fileID: 8300000, guid: 9b3c3929a8e74e04297d324dc14f3503, type: 3}
   cannonFire: {fileID: 8300000, guid: 51d8e26f15933b94bb4357e434ce8f8d, type: 3}
   cannonballImpact: {fileID: 8300000, guid: d33a1890227232c428c709d00ccfbaee, type: 3}
-  lightStoneImpact: {fileID: 8300000, guid: d3ff76d786573a041b6d2d9f19355983, type: 3}
-  heavyStoneImpact: {fileID: 8300000, guid: 9f3b56d0b561d1a4d8061630939ef101, type: 3}
+  smallCastleExplosion: {fileID: 8300000, guid: efc51625ff481db4695a6c60a56b1bca, type: 3}
+  mediumCastleExplosion: {fileID: 8300000, guid: b2970f76f28c8844a98198c3cbdba1a1, type: 3}
+  heavyCastleExplosion: {fileID: 8300000, guid: 214d38e2270d84c4a9218ea78cbe68c2, type: 3}
   upperCastleCollapse: {fileID: 8300000, guid: cc84b6c20f9f36a40816ece299c2ce94, type: 3}
   completeCastleCollapse: {fileID: 8300000, guid: 8c6ee86e0bd9eaa408216d0c3afaefd4, type: 3}
   buttonClick: {fileID: 8300000, guid: 85b376ee62d14ca4d82038039ee69260, type: 3}
@@ -5239,6 +5371,12 @@ MonoBehaviour:
   - {fileID: 356165068}
   muteButton: {fileID: 20164218}
   muteLabel: {fileID: 606682772}
+  fastEnemyLaugh: {fileID: 8300000, guid: 1e578c8d7b78ebf4b8344ec3ad494b04, type: 3}
+  heavyEnemyLaugh: {fileID: 8300000, guid: cd3a031320124804889cb65bca695026, type: 3}
+  progressiveEnemyLaugh: {fileID: 8300000, guid: c08f5bdf75d478c428bfbedb80fb16cb, type: 3}
+  fastEnemyDeathUrdu: {fileID: 0}
+  heavyEnemyDeathUrdu: {fileID: 0}
+  progressiveEnemyDeathUrdu: {fileID: 0}
 --- !u!1 &1400918147
 GameObject:
   m_ObjectHideFlags: 0

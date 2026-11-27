@@ -139,7 +139,7 @@ public sealed class CastleDestructionController : MonoBehaviour
         Vector3 impact = transform.TransformPoint(local);
         PlaceScar(impact, hit.AppliedDamage);
         Flash(isHighHit ? platformArt : lowerArt, hit.AppliedDamage);
-        presentation.PlayStoneImpact(impact, hit.AppliedDamage);
+        presentation.PlayStoneImpact(impact, hit.RequestedDamage);
 
         if (hp == 0)
             BeginFinalCollapse();

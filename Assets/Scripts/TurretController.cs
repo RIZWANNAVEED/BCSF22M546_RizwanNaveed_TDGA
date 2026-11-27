@@ -21,6 +21,7 @@ public sealed class TurretController : MonoBehaviour
     private Stack<Cannonball> availableShots;
     private Vector3 barrelRest;
     private float recoilTime;
+    private Vector2? mouseAimPoint;
 
     public int QueuedShots => firingQueue?.Count ?? 0;
     public int ActiveShots => activeShots?.Count ?? 0;
@@ -71,9 +72,11 @@ public sealed class TurretController : MonoBehaviour
         return true;
     }
 
+    public void SetMouseAim(Vector2? worldPoint) => mouseAimPoint = worldPoint;
+
     private void Update()
     {
-        if (gameManager == null || Time.deltaTime <= 0f)
+        if (gameManager == null || Time.timeScale <= 0f || Time.deltaTime <= 0f)
             return;
 
         if (gameManager.CurrentState == GameState.Countdown)
@@ -95,23 +98,19 @@ public sealed class TurretController : MonoBehaviour
         recoilTime = Mathf.Max(0f, recoilTime - deltaTime);
         if (aiming)
             AimAndFire(firingQueue.Peek(), deltaTime);
+        else if (mouseAimPoint.HasValue && rotatingTransform != null)
+            AimAt(mouseAimPoint.Value, deltaTime);
 
         if (barrelRecoil != null)
             barrelRecoil.localPosition = barrelRest - Vector3.right * (0.15f * Mathf.Pow(recoilTime / 0.27f, 3f));
         if (soldier != null)
-            soldier.Animate(deltaTime, aiming, rotatingTransform != null ? rotatingTransform.eulerAngles.z : defaultAngle, recoilTime);
+            soldier.Animate(deltaTime, aiming || mouseAimPoint.HasValue,
+                rotatingTransform != null ? rotatingTransform.eulerAngles.z : defaultAngle, recoilTime);
     }
 
     private void AimAndFire(Enemy enemy, float deltaTime)
     {
-        Vector2 offset = enemy.transform.position - rotatingTransform.position;
-        float current = rotatingTransform.eulerAngles.z;
-        TargetAngle = offset.sqrMagnitude > 0.000001f
-            ? Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg
-            : current;
-        float angle = Mathf.MoveTowardsAngle(current, TargetAngle.Value, rotationSpeed * deltaTime);
-        rotatingTransform.rotation = Quaternion.Euler(0f, 0f, angle);
-        if (Mathf.Abs(Mathf.DeltaAngle(angle, TargetAngle.Value)) > 0.1f)
+        if (!AimAt(enemy.ShotTarget, deltaTime))
             return;
 
         firingQueue.Dequeue();
@@ -120,6 +119,18 @@ public sealed class TurretController : MonoBehaviour
         activeShots.Add(shot);
         recoilTime = 0.27f;
         CannonFired?.Invoke(muzzlePoint.position, muzzlePoint.right);
+    }
+
+    private bool AimAt(Vector2 worldPoint, float deltaTime)
+    {
+        Vector2 offset = worldPoint - (Vector2)rotatingTransform.position;
+        float current = rotatingTransform.eulerAngles.z;
+        TargetAngle = offset.sqrMagnitude > 0.000001f
+            ? Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg
+            : current;
+        float angle = Mathf.MoveTowardsAngle(current, TargetAngle.Value, rotationSpeed * deltaTime);
+        rotatingTransform.rotation = Quaternion.Euler(0f, 0f, angle);
+        return Mathf.Abs(Mathf.DeltaAngle(angle, TargetAngle.Value)) <= 0.1f;
     }
 
     private void UpdateProjectiles(float deltaTime)
@@ -143,6 +154,7 @@ public sealed class TurretController : MonoBehaviour
         if (state == GameState.Paused || state == GameState.Playing)
             return;
 
+        mouseAimPoint = null;
         ClearAttacks();
         if (state != GameState.Countdown)
             return;

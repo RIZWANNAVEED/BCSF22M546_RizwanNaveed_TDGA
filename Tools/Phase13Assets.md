@@ -46,4 +46,19 @@ Add-Type -Path $sources -ReferencedAssemblies System.Drawing
 [GeneratePolishAssets]::RunFaces((Get-Location).Path)
 ```
 
-To replace a face, assign a transparent PNG imported as a Sprite to the corresponding face child’s Sprite Renderer in the prefab. Keep the aspect ratio and use the original face sprite's Pixels Per Unit or adjust the face child's local scale and position to fit. The soldier's helmet renders in front of the face. The enemy face layers move with their existing animated Visual children.
+To replace a face, assign a transparent PNG imported as a Sprite to the corresponding face child’s Sprite Renderer in the prefab. Keep the aspect ratio and use the original face sprite's Pixels Per Unit or adjust the face child's local scale and position to fit. The soldier’s helmet has a separate renderer above the face and is disabled to show the supplied protector’s hair. The enemy face layers move with their existing animated Visual children.
+
+## Phase 13D human enemies and audio
+
+The three human rigs use original procedural medieval clothing, hands, jointed legs and boots. Their portrait renderers use the existing PNGs in `Assets/Sprites/Portraits`. The rigs are grounded on visual lanes and the cannon aims at their chests. Each prefab retains its original root circle for castle contact and has a separate trigger for player targeting.
+
+The three generic villain laughs are synthesized from voiced harmonics, vowel formants and breath noise. The three fortress explosions are synthesized from filtered noise, a low-frequency impact and crumbling tails. The WAV sources are 24 kHz mono and Unity imports them as ADPCM. Regenerate them and the armor sprites with Windows PowerShell from the project root.
+
+```powershell
+Add-Type -AssemblyName System.Drawing
+$sources = (Resolve-Path Tools/GeneratePolishAssets.cs), (Resolve-Path Tools/GenerateHumanEnemies.cs)
+Add-Type -Path $sources -ReferencedAssemblies System.Drawing
+[GeneratePolishAssets]::RunHumanEnemies((Get-Location).Path)
+```
+
+Natural Pakistani Urdu speech was unavailable locally. Record the fictional line “اوہ، مر گیا!” and import the files into `Assets/Audio/Voices`. Assign them to the Fast, Heavy and Progressive Enemy Death Urdu fields in the scene’s AudioManager. The slots are optional and trigger only at a live cannonball impact. One shared character voice source plays a single line at a time. Death dialogue can interrupt laughter and uses the existing mute and pause controls.

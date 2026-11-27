@@ -30,6 +30,8 @@ public sealed class PlayerInputController : MonoBehaviour
             {
                 touchPresses.Clear();
                 mousePresses.Clear();
+                if (cannon != null)
+                    cannon.SetMouseAim(null);
             }
         }
     }
@@ -60,6 +62,8 @@ public sealed class PlayerInputController : MonoBehaviour
         EnhancedTouchSupport.Disable();
         touchPresses.Clear();
         mousePresses.Clear();
+        if (cannon != null)
+            cannon.SetMouseAim(null);
     }
 
     private void QueueTouchPress(Finger finger)
@@ -77,34 +81,52 @@ public sealed class PlayerInputController : MonoBehaviour
     private void Update()
     {
         // Prefer touch when one physical press is reported as both touch and mouse.
-        var presses = touchPresses.Count > 0 || Touch.activeTouches.Count > 0
-            ? touchPresses
-            : mousePresses;
+        bool usingTouch = touchPresses.Count > 0 || Touch.activeTouches.Count > 0;
+        var presses = usingTouch ? touchPresses : mousePresses;
         for (int i = 0; InputEnabled && i < presses.Count; i++)
         {
             HandlePress(presses[i]);
         }
         touchPresses.Clear();
         mousePresses.Clear();
+
+        if (cannon != null)
+        {
+            var mouse = Mouse.current;
+            bool trackMouse = InputEnabled && !usingTouch && mousePress != null && mouse != null;
+            cannon.SetMouseAim(trackMouse && TryGetBattlefieldPoint(mouse.position.ReadValue(), out Vector2 aim)
+                ? aim
+                : (Vector2?)null);
+        }
     }
 
     private void HandlePress(Vector2 screenPosition)
     {
-        Camera camera = worldCamera != null ? worldCamera : Camera.main;
-        if (enemySpawner == null || cannon == null || camera == null || !camera.isActiveAndEnabled ||
-            !camera.pixelRect.Contains(screenPosition) || IsOverUi(screenPosition))
+        if (enemySpawner == null || cannon == null ||
+            !TryGetBattlefieldPoint(screenPosition, out Vector2 worldPoint) || IsOverUi(screenPosition))
             return;
 
-        Ray ray = camera.ScreenPointToRay(screenPosition);
-        Plane battlefield = new Plane(Vector3.forward, Vector3.zero);
-        if (!battlefield.Raycast(ray, out float distance))
-            return;
-
-        Enemy enemy = FindEnemy(ray.GetPoint(distance));
+        Enemy enemy = FindEnemy(worldPoint);
         if (enemy == null)
             return;
 
         cannon.TryQueueShot(enemy);
+    }
+
+    private bool TryGetBattlefieldPoint(Vector2 screenPosition, out Vector2 worldPoint)
+    {
+        worldPoint = default;
+        Camera camera = worldCamera != null ? worldCamera : Camera.main;
+        if (camera == null || !camera.isActiveAndEnabled || !camera.pixelRect.Contains(screenPosition))
+            return false;
+
+        Ray ray = camera.ScreenPointToRay(screenPosition);
+        Plane battlefield = new Plane(Vector3.forward, Vector3.zero);
+        if (!battlefield.Raycast(ray, out float distance))
+            return false;
+
+        worldPoint = ray.GetPoint(distance);
+        return true;
     }
 
     private bool IsOverUi(Vector2 screenPosition)
@@ -136,7 +158,7 @@ public sealed class PlayerInputController : MonoBehaviour
         foreach (Collider2D hit in enemyHits)
         {
             Enemy enemy = hit.GetComponentInParent<Enemy>();
-            if (!enemySpawner.CanReserveAttack(enemy))
+            if (!enemySpawner.CanReserveAttack(enemy) || !enemy.IsTapTarget(hit))
                 continue;
 
             float distance = (worldPosition - (Vector2)hit.bounds.center).sqrMagnitude;

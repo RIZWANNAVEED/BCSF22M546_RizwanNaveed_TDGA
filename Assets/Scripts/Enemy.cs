@@ -12,6 +12,9 @@ public sealed class Enemy : MonoBehaviour
     [SerializeField, Min(0f)] private float acceleration;
     [SerializeField, Min(0f)] private float maximumSpeed;
     [SerializeField] private Collider2D castleTarget;
+    [SerializeField] private Collider2D tapTarget;
+    [SerializeField] private Transform shotTarget;
+    [SerializeField] private EnemyVisualMotion visualMotion;
 
     private CircleCollider2D bodyCollider;
 
@@ -23,6 +26,9 @@ public sealed class Enemy : MonoBehaviour
     public bool IsDefeated { get; private set; }
     public bool IsPendingAttack { get; private set; }
     public bool MovementEnabled { get; set; } = true;
+    public Vector3 ShotTarget => shotTarget != null ? shotTarget.position : transform.position;
+    public Vector3 FeetPosition => visualMotion != null ? visualMotion.transform.position : transform.position;
+    internal bool DefeatAnimationDone => visualMotion == null || visualMotion.DefeatAnimationDone;
 
     public event Action<Enemy> Arrived;
 
@@ -44,9 +50,14 @@ public sealed class Enemy : MonoBehaviour
         CurrentSpeed = enemyType == EnemyType.Progressive
             ? Mathf.Min(initialSpeed, maximumSpeed)
             : initialSpeed;
+        visualMotion?.GroundAtLane();
     }
 
     internal void SetPendingAttack(bool pending) => IsPendingAttack = pending;
+
+    internal void AnimateDefeat() => visualMotion?.PlayDefeat();
+
+    public bool IsTapTarget(Collider2D hit) => hit == (tapTarget != null ? tapTarget : bodyCollider);
 
     internal bool TryMarkDefeated()
     {
@@ -58,6 +69,8 @@ public sealed class Enemy : MonoBehaviour
         MovementEnabled = false;
         CurrentSpeed = 0f;
         bodyCollider.enabled = false;
+        if (tapTarget != null)
+            tapTarget.enabled = false;
         return true;
     }
 

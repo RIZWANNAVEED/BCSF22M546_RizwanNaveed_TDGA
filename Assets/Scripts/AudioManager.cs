@@ -12,12 +12,14 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource gameplaySource;
     [SerializeField] private AudioSource uiSource;
+    [SerializeField] private AudioSource characterVoiceSource;
     [SerializeField] private AudioClip countdownTick;
     [SerializeField] private AudioClip gameStart;
     [SerializeField] private AudioClip cannonFire;
     [SerializeField] private AudioClip cannonballImpact;
-    [SerializeField] private AudioClip lightStoneImpact;
-    [SerializeField] private AudioClip heavyStoneImpact;
+    [SerializeField] private AudioClip smallCastleExplosion;
+    [SerializeField] private AudioClip mediumCastleExplosion;
+    [SerializeField] private AudioClip heavyCastleExplosion;
     [SerializeField] private AudioClip upperCastleCollapse;
     [SerializeField] private AudioClip completeCastleCollapse;
     [SerializeField] private AudioClip buttonClick;
@@ -28,12 +30,22 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private Button[] menuButtons;
     [SerializeField] private Button muteButton;
     [SerializeField] private Text muteLabel;
+    [Header("Enemy Voices")]
+    [SerializeField] private AudioClip fastEnemyLaugh;
+    [SerializeField] private AudioClip heavyEnemyLaugh;
+    [SerializeField] private AudioClip progressiveEnemyLaugh;
+    [SerializeField] private AudioClip fastEnemyDeathUrdu;
+    [SerializeField] private AudioClip heavyEnemyDeathUrdu;
+    [SerializeField] private AudioClip progressiveEnemyDeathUrdu;
 
     private readonly float[] gameplayVoices = new float[4];
     private readonly float[] combatVoices = new float[3];
+    private readonly float[] explosionVoices = new float[3];
     private readonly float[] uiVoices = new float[3];
     private int lastCountdownNumber;
     private bool musicStarted;
+    private float characterVoiceEnd;
+    private bool playingDeathVoice;
 
     public bool IsMuted { get; private set; }
 
@@ -55,7 +67,11 @@ public sealed class AudioManager : MonoBehaviour
             gameManager.GameEnded += OnGameEnded;
         }
         if (cannon != null) cannon.CannonFired += OnCannonFired;
-        if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer += OnImpact;
+        if (enemySpawner != null)
+        {
+            enemySpawner.EnemySpawned += OnEnemySpawned;
+            enemySpawner.EnemyDefeatedByPlayer += OnImpact;
+        }
         if (destruction != null)
         {
             destruction.UpperCollapseStarted += OnUpperCollapseStarted;
@@ -79,7 +95,11 @@ public sealed class AudioManager : MonoBehaviour
             gameManager.GameEnded -= OnGameEnded;
         }
         if (cannon != null) cannon.CannonFired -= OnCannonFired;
-        if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer -= OnImpact;
+        if (enemySpawner != null)
+        {
+            enemySpawner.EnemySpawned -= OnEnemySpawned;
+            enemySpawner.EnemyDefeatedByPlayer -= OnImpact;
+        }
         if (destruction != null)
         {
             destruction.UpperCollapseStarted -= OnUpperCollapseStarted;
@@ -118,9 +138,13 @@ public sealed class AudioManager : MonoBehaviour
                 if (gameplaySource != null) gameplaySource.Stop();
                 System.Array.Clear(gameplayVoices, 0, gameplayVoices.Length);
                 System.Array.Clear(combatVoices, 0, combatVoices.Length);
+                System.Array.Clear(explosionVoices, 0, explosionVoices.Length);
+                StopCharacterVoice();
+                if (musicSource != null) musicSource.volume = musicVolume;
                 break;
             case GameState.Playing:
                 if (gameplaySource != null) gameplaySource.UnPause();
+                if (characterVoiceSource != null) characterVoiceSource.UnPause();
                 if (musicSource != null && musicSource.clip != null)
                 {
                     if (musicStarted) musicSource.UnPause();
@@ -131,6 +155,7 @@ public sealed class AudioManager : MonoBehaviour
             case GameState.Paused:
                 if (musicSource != null) musicSource.Pause();
                 if (gameplaySource != null) gameplaySource.Pause();
+                if (characterVoiceSource != null) characterVoiceSource.Pause();
                 break;
         }
     }
@@ -145,10 +170,60 @@ public sealed class AudioManager : MonoBehaviour
 
     private void OnGameStarted() => PlayGameplayCue(gameStart);
     private void OnCannonFired(Vector3 position, Vector2 direction) => PlayCombatCue(cannonFire);
+
+    private void Update()
+    {
+        if (!musicStarted || musicSource == null || Time.timeScale <= 0f)
+            return;
+
+        float target = !IsMuted && Time.time < characterVoiceEnd ? musicVolume * 0.72f : musicVolume;
+        musicSource.volume = Mathf.MoveTowards(musicSource.volume, target, Time.deltaTime * 1.4f);
+    }
+
+    private void OnEnemySpawned(Enemy enemy)
+    {
+        if (gameManager != null && gameManager.IsGameplayActive)
+            PlayCharacterVoice(VoiceFor(enemy.Type, fastEnemyLaugh, heavyEnemyLaugh, progressiveEnemyLaugh), false);
+    }
+
     private void OnImpact(Enemy enemy)
     {
         if (gameManager != null && gameManager.IsGameplayActive)
+        {
             PlayCombatCue(cannonballImpact);
+            PlayCharacterVoice(VoiceFor(enemy.Type, fastEnemyDeathUrdu, heavyEnemyDeathUrdu, progressiveEnemyDeathUrdu), true);
+        }
+    }
+
+    private static AudioClip VoiceFor(EnemyType type, AudioClip fast, AudioClip heavy, AudioClip progressive)
+        => type == EnemyType.Heavy ? heavy : type == EnemyType.Progressive ? progressive : fast;
+
+    private void PlayCharacterVoice(AudioClip clip, bool death)
+    {
+        if (characterVoiceSource == null || IsMuted || clip == null)
+            return;
+
+        // A recorded death line can interrupt laughter. Two spoken lines never overlap.
+        if (Time.time < characterVoiceEnd && (!death || playingDeathVoice))
+            return;
+
+        characterVoiceSource.Stop();
+        characterVoiceSource.clip = clip;
+        characterVoiceSource.volume = soundVolume * (death ? 0.90f : 0.63f);
+        characterVoiceSource.Play();
+        playingDeathVoice = death;
+        characterVoiceEnd = Time.time + clip.length;
+    }
+
+    private void StopCharacterVoice()
+    {
+        if (characterVoiceSource != null)
+        {
+            characterVoiceSource.Stop();
+            characterVoiceSource.clip = null;
+        }
+        characterVoiceEnd = 0f;
+        playingDeathVoice = false;
     }
     private void OnCastleDestroyed() => PlayGameplayCue(completeCastleCollapse);
     private void OnUpperCollapseStarted() => PlayGameplayCue(upperCastleCollapse);
@@ -156,12 +231,15 @@ public sealed class AudioManager : MonoBehaviour
 
     private void OnCastleHit(CastleHealth.DamageInfo hit)
     {
-        PlayGameplayCue(hit.AppliedDamage >= 12 ? heavyStoneImpact : lightStoneImpact);
+        AudioClip clip = hit.RequestedDamage >= 20 ? heavyCastleExplosion
+            : hit.RequestedDamage >= 10 ? mediumCastleExplosion : smallCastleExplosion;
+        PlayCue(gameplaySource, clip, explosionVoices, Time.time);
     }
 
     private void OnGameEnded(GameState state)
     {
         StopMusic();
+        StopCharacterVoice();
         if (state == GameState.Victory)
             PlayGameplayCue(victory);
         else if (destruction == null || destruction.FinalCollapseComplete)
@@ -192,6 +270,7 @@ public sealed class AudioManager : MonoBehaviour
         if (musicSource != null) musicSource.mute = IsMuted;
         if (gameplaySource != null) gameplaySource.mute = IsMuted;
         if (uiSource != null) uiSource.mute = IsMuted;
+        if (characterVoiceSource != null) characterVoiceSource.mute = IsMuted;
         if (muteLabel != null) muteLabel.text = IsMuted ? "SOUND: OFF" : "SOUND: ON";
     }
 
