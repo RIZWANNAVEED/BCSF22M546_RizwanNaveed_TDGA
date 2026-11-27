@@ -5,6 +5,7 @@ public sealed class ResultsScreenUI : MonoBehaviour
 {
     [Header("Scene References")]
     [SerializeField] private GameManager gameManager;
+    [SerializeField] private CastleDestructionController destruction;
     [SerializeField] private GameObject resultsScreen;
     [SerializeField] private Text resultTitle;
     [SerializeField] private Text resultMessage;
@@ -21,7 +22,6 @@ public sealed class ResultsScreenUI : MonoBehaviour
     [SerializeField] private Text restartButtonText;
 
     [Header("Presentation")]
-    [SerializeField, Min(0f)] private float gameOverPresentationDelay = 1.05f;
     [SerializeField] private Color victoryAccent = new Color32(233, 201, 113, 255);
     [SerializeField] private Color gameOverAccent = new Color32(246, 129, 122, 255);
     [SerializeField] private Color gameOverButtonColor = new Color32(152, 59, 62, 255);
@@ -29,13 +29,14 @@ public sealed class ResultsScreenUI : MonoBehaviour
     [SerializeField] private Color darkText = new Color32(29, 46, 59, 255);
 
     private bool gameOverPending;
-    private double showGameOverAt;
 
     private void OnEnable()
     {
         HideScreen();
         if (restartButton != null)
             restartButton.onClick.AddListener(Restart);
+        if (destruction != null)
+            destruction.FinalCollapseFinished += OnFinalCollapseFinished;
         if (gameManager == null)
             return;
 
@@ -55,12 +56,14 @@ public sealed class ResultsScreenUI : MonoBehaviour
 
         if (restartButton != null)
             restartButton.onClick.RemoveListener(Restart);
+        if (destruction != null)
+            destruction.FinalCollapseFinished -= OnFinalCollapseFinished;
         HideScreen();
     }
 
-    private void Update()
+    private void OnFinalCollapseFinished()
     {
-        if (!gameOverPending || Time.timeAsDouble < showGameOverAt)
+        if (!gameOverPending)
             return;
 
         gameOverPending = false;
@@ -80,11 +83,8 @@ public sealed class ResultsScreenUI : MonoBehaviour
             return;
 
         Populate(gameManager.FinalResults.Value);
-        if (state == GameState.GameOver && gameOverPresentationDelay > 0f)
-        {
-            showGameOverAt = Time.timeAsDouble + gameOverPresentationDelay;
+        if (state == GameState.GameOver && destruction != null && !destruction.FinalCollapseComplete)
             gameOverPending = true;
-        }
         else
             ShowScreen();
     }

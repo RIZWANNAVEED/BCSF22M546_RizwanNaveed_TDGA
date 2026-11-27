@@ -7,11 +7,11 @@ public sealed class GamePresentation : MonoBehaviour
     [SerializeField] private TurretController cannon;
     [SerializeField] private EnemySpawner enemySpawner;
     [SerializeField] private CastleHealth castleHealth;
-    [SerializeField] private SpriteRenderer castleArt;
     [SerializeField] private RectTransform countdownArt;
     [SerializeField] private Sprite spark;
     [SerializeField] private Sprite muzzleFlare;
     [SerializeField] private Sprite smokePuff;
+    [SerializeField] private Sprite stoneFragment;
 
     private struct Fragment
     {
@@ -21,21 +21,20 @@ public sealed class GamePresentation : MonoBehaviour
         public float Lifetime;
         public float Remaining;
         public float Expansion;
+        public float Gravity;
+        public float Spin;
+        public float Ground;
     }
 
     private readonly Fragment[] fragments = new Fragment[Capacity];
     private readonly System.Random random = new System.Random();
     private int nextSlot;
-    private float flash;
     private float pop;
     private int lastNumber;
-    private Color castleColor;
     public int ActiveFragments { get; private set; }
 
     private void Awake()
     {
-        if (castleArt != null)
-            castleColor = castleArt.color;
         for (int i = 0; i < Capacity; i++)
         {
             var item = new GameObject("Pooled Spark");
@@ -53,7 +52,6 @@ public sealed class GamePresentation : MonoBehaviour
     {
         if (cannon != null) cannon.CannonFired += OnCannonFired;
         if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer += OnImpact;
-        if (castleHealth != null) castleHealth.DamageTaken += OnCastleHit;
         if (gameManager == null) return;
         gameManager.CountdownChanged += OnCountdown;
         gameManager.GameStarted += Pop;
@@ -65,7 +63,6 @@ public sealed class GamePresentation : MonoBehaviour
     {
         if (cannon != null) cannon.CannonFired -= OnCannonFired;
         if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer -= OnImpact;
-        if (castleHealth != null) castleHealth.DamageTaken -= OnCastleHit;
         if (gameManager == null) return;
         gameManager.CountdownChanged -= OnCountdown;
         gameManager.GameStarted -= Pop;
@@ -79,12 +76,6 @@ public sealed class GamePresentation : MonoBehaviour
         if (Time.timeScale <= 0f || delta <= 0f)
             return;
 
-        if (flash > 0f)
-        {
-            flash = Mathf.Max(0f, flash - delta);
-            if (castleArt != null)
-                castleArt.color = Color.Lerp(castleColor, new Color(1f, 0.67f, 0.61f), flash / 0.22f);
-        }
         if (pop > 0f)
         {
             pop = Mathf.Max(0f, pop - delta);
@@ -108,8 +99,17 @@ public sealed class GamePresentation : MonoBehaviour
                 continue;
             }
 
-            fragment.Velocity.y -= 1.9f * delta;
-            fragment.Sprite.transform.position += (Vector3)(fragment.Velocity * delta);
+            fragment.Velocity.y -= fragment.Gravity * delta;
+            Vector3 next = fragment.Sprite.transform.position + (Vector3)(fragment.Velocity * delta);
+            if (next.y < fragment.Ground)
+            {
+                next.y = fragment.Ground;
+                fragment.Velocity = Vector2.zero;
+                fragment.Spin = 0f;
+            }
+            fragment.Sprite.transform.position = next;
+            if (fragment.Spin != 0f)
+                fragment.Sprite.transform.Rotate(0f, 0f, fragment.Spin * delta);
             fragment.Sprite.transform.localScale += Vector3.one * (fragment.Expansion * delta);
             Color faded = fragment.Color;
             faded.a *= Mathf.Clamp01(fragment.Remaining / (fragment.Lifetime * 0.65f));
@@ -137,9 +137,6 @@ public sealed class GamePresentation : MonoBehaviour
         if (state != GameState.Countdown)
             return;
 
-        flash = 0f;
-        if (castleArt != null)
-            castleArt.color = castleColor;
         for (int i = 0; i < fragments.Length; i++)
         {
             fragments[i].Remaining = 0f;
@@ -174,17 +171,51 @@ public sealed class GamePresentation : MonoBehaviour
         Burst(position, color, 13, 0.46f, 0.15f, 2.3f);
     }
 
-    private void OnCastleHit(CastleHealth.DamageInfo damage)
+    public void PlayStoneImpact(Vector3 position, int damage)
     {
-        flash = 0.22f;
-        Burst(damage.WorldPosition, new Color32(250, 166, 103, 255), damage.RemainingHealth == 0 ? 15 : 10,
-            0.53f, 0.16f, 1.6f);
+        float strength = Mathf.Clamp01(damage / 20f);
+        EjectStone(position, 3 + Mathf.CeilToInt(strength * 6f), 0.15f + strength * 0.10f, 1.1f + strength);
+        AddDust(position, 2 + Mathf.CeilToInt(strength * 3f), 0.27f + strength * 0.17f, 0.53f);
+    }
+
+    public void PlayMasonryFall(Vector3 position, bool fullCollapse)
+    {
+        EjectStone(position, fullCollapse ? 16 : 12, fullCollapse ? 0.34f : 0.26f, fullCollapse ? 2.7f : 1.95f);
+        AddDust(position, fullCollapse ? 8 : 5, fullCollapse ? 0.73f : 0.53f, fullCollapse ? 0.86f : 0.72f);
+    }
+
+    public void PlaySettlingDust(Vector3 position) => AddDust(position, 2, 0.31f, 0.77f);
+
+    private void EjectStone(Vector3 position, int count, float size, float force)
+    {
+        float ground = castleHealth.transform.position.y + 0.035f;
+        for (int i = 0; i < count; i++)
+        {
+            float heading = Mathf.Lerp(0.22f, 2.94f, (float)random.NextDouble());
+            float scale = size * Mathf.Lerp(0.55f, 1.18f, (float)random.NextDouble());
+            Vector3 origin = position + Vector3.right * ((float)random.NextDouble() - 0.5f) * size * 2.2f;
+            AddFragment(origin, stoneFragment, Color.white, 0.52f + force * 0.20f, scale, heading,
+                force * Mathf.Lerp(0.44f, 1f, (float)random.NextDouble()), 0f, 7.1f,
+                i % 2 == 0 ? -205f : 215f, ground + scale * 0.26f);
+        }
+    }
+
+    private void AddDust(Vector3 position, int count, float size, float lifetime)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float offset = ((float)random.NextDouble() - 0.5f) * size * 2.1f;
+            float angle = offset < 0f ? 2.6f : 0.56f;
+            AddFragment(position + new Vector3(offset, -size * 0.12f), smokePuff, new Color32(230, 216, 187, 199),
+                lifetime, size * Mathf.Lerp(0.64f, 1.15f, (float)random.NextDouble()), angle, 0.56f, size * 1.15f, -0.14f);
+        }
     }
 
     private void OnGameEnded(GameState state)
     {
-        if (state == GameState.Victory && castleArt != null)
-            Burst(castleArt.bounds.center + Vector3.up * 1.2f, new Color32(255, 211, 112, 255), 24, 0.83f, 0.16f, 2.2f);
+        if (state == GameState.Victory && castleHealth != null)
+            Burst(castleHealth.transform.position + new Vector3(-0.54f, 3.73f),
+                new Color32(255, 211, 112, 255), 24, 0.83f, 0.16f, 2.2f);
     }
 
     private void Burst(Vector3 position, Color color, int count, float life, float size, float speed)
@@ -199,7 +230,7 @@ public sealed class GamePresentation : MonoBehaviour
     }
 
     private void AddFragment(Vector3 position, Sprite sprite, Color color, float life, float size, float heading,
-        float speed, float expansion)
+        float speed, float expansion, float gravity = 1.9f, float spin = 0f, float ground = float.NegativeInfinity)
     {
         if (sprite == null)
             return;
@@ -213,6 +244,9 @@ public sealed class GamePresentation : MonoBehaviour
         particle.Color = color;
         particle.Remaining = particle.Lifetime = life;
         particle.Expansion = expansion;
+        particle.Gravity = gravity;
+        particle.Spin = spin;
+        particle.Ground = ground;
         particle.Sprite.sprite = sprite;
         particle.Sprite.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, heading * Mathf.Rad2Deg));
         particle.Sprite.transform.localScale = Vector3.one * size;

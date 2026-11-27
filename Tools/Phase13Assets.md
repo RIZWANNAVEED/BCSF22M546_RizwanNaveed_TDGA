@@ -30,3 +30,20 @@ Add-Type -Path $sources -ReferencedAssemblies System.Drawing
 ### Attack resolution at session end
 
 A tap reserves the enemy until impact. On Victory or Game Over, the session first disables input, spawning and castle damage. It then credits all remaining reserved enemies through the same defeat event used by projectile impacts, captures the final results and releases the projectile pool. Terminal credits skip impact effects and sounds. This gives accepted taps credit without extending the clock or interrupting the terminal presentation.
+
+## Phase 13C fortress and face layers
+
+Each fortress section is drawn on the same 448 × 548 reference grid and exported as a cropped transparent sprite. The upper keep falls separately from the reinforced platform that supports the cannon. At zero HP, Game Over fixes the session outcome immediately. The results UI waits for the destruction controller's completion event, after the rubble is visible.
+
+Regenerate the fortress artwork, four original stone sounds and cartoon face layers in a fresh Windows PowerShell session.
+
+```powershell
+Add-Type -AssemblyName System.Drawing
+$names = 'GeneratePolishAssets.cs', 'GenerateCannonAssets.cs', 'GenerateFortressAssets.cs', 'GenerateCharacterFaces.cs'
+$sources = $names | ForEach-Object { (Resolve-Path "Tools/$_").Path }
+Add-Type -Path $sources -ReferencedAssemblies System.Drawing
+[GeneratePolishAssets]::RunFortress((Get-Location).Path)
+[GeneratePolishAssets]::RunFaces((Get-Location).Path)
+```
+
+To replace a face, assign a transparent PNG imported as a Sprite to the corresponding face child’s Sprite Renderer in the prefab. Keep the aspect ratio and use the original face sprite's Pixels Per Unit or adjust the face child's local scale and position to fit. The soldier's helmet renders in front of the face. The enemy face layers move with their existing animated Visual children.

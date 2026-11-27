@@ -8,6 +8,7 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private TurretController cannon;
     [SerializeField] private EnemySpawner enemySpawner;
     [SerializeField] private CastleHealth castleHealth;
+    [SerializeField] private CastleDestructionController destruction;
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource gameplaySource;
     [SerializeField] private AudioSource uiSource;
@@ -15,8 +16,10 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip gameStart;
     [SerializeField] private AudioClip cannonFire;
     [SerializeField] private AudioClip cannonballImpact;
-    [SerializeField] private AudioClip castleHit;
-    [SerializeField] private AudioClip castleDestroyed;
+    [SerializeField] private AudioClip lightStoneImpact;
+    [SerializeField] private AudioClip heavyStoneImpact;
+    [SerializeField] private AudioClip upperCastleCollapse;
+    [SerializeField] private AudioClip completeCastleCollapse;
     [SerializeField] private AudioClip buttonClick;
     [SerializeField] private AudioClip victory;
     [SerializeField] private AudioClip gameOver;
@@ -53,6 +56,11 @@ public sealed class AudioManager : MonoBehaviour
         }
         if (cannon != null) cannon.CannonFired += OnCannonFired;
         if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer += OnImpact;
+        if (destruction != null)
+        {
+            destruction.UpperCollapseStarted += OnUpperCollapseStarted;
+            destruction.FinalCollapseFinished += OnFinalCollapseFinished;
+        }
         if (castleHealth != null)
         {
             castleHealth.DamageTaken += OnCastleHit;
@@ -72,6 +80,11 @@ public sealed class AudioManager : MonoBehaviour
         }
         if (cannon != null) cannon.CannonFired -= OnCannonFired;
         if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer -= OnImpact;
+        if (destruction != null)
+        {
+            destruction.UpperCollapseStarted -= OnUpperCollapseStarted;
+            destruction.FinalCollapseFinished -= OnFinalCollapseFinished;
+        }
         if (castleHealth != null)
         {
             castleHealth.DamageTaken -= OnCastleHit;
@@ -137,19 +150,28 @@ public sealed class AudioManager : MonoBehaviour
         if (gameManager != null && gameManager.IsGameplayActive)
             PlayCombatCue(cannonballImpact);
     }
-    private void OnCastleDestroyed() => PlayGameplayCue(castleDestroyed);
+    private void OnCastleDestroyed() => PlayGameplayCue(completeCastleCollapse);
+    private void OnUpperCollapseStarted() => PlayGameplayCue(upperCastleCollapse);
     private void OnButtonClick() => PlayCue(uiSource, buttonClick, uiVoices, Time.unscaledTime);
 
     private void OnCastleHit(CastleHealth.DamageInfo hit)
     {
-        if (hit.RemainingHealth > 0)
-            PlayGameplayCue(castleHit);
+        PlayGameplayCue(hit.AppliedDamage >= 12 ? heavyStoneImpact : lightStoneImpact);
     }
 
     private void OnGameEnded(GameState state)
     {
         StopMusic();
-        PlayGameplayCue(state == GameState.Victory ? victory : gameOver);
+        if (state == GameState.Victory)
+            PlayGameplayCue(victory);
+        else if (destruction == null || destruction.FinalCollapseComplete)
+            PlayGameplayCue(gameOver);
+    }
+
+    private void OnFinalCollapseFinished()
+    {
+        if (gameManager != null && gameManager.CurrentState == GameState.GameOver)
+            PlayGameplayCue(gameOver);
     }
 
     private void StopMusic()
