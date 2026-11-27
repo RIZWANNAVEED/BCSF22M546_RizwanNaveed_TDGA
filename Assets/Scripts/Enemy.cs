@@ -15,6 +15,7 @@ public sealed class Enemy : MonoBehaviour
     [SerializeField] private Collider2D tapTarget;
     [SerializeField] private Transform shotTarget;
     [SerializeField] private EnemyVisualMotion visualMotion;
+    [SerializeField] private DragonFlight dragonFlight;
 
     private CircleCollider2D bodyCollider;
 
@@ -27,10 +28,15 @@ public sealed class Enemy : MonoBehaviour
     public bool IsPendingAttack { get; private set; }
     public bool MovementEnabled { get; set; } = true;
     public Vector3 ShotTarget => shotTarget != null ? shotTarget.position : transform.position;
-    public Vector3 FeetPosition => visualMotion != null ? visualMotion.transform.position : transform.position;
-    internal bool DefeatAnimationDone => visualMotion == null || visualMotion.DefeatAnimationDone;
+    public Vector3 FeetPosition => dragonFlight != null ? dragonFlight.GroundPosition
+        : visualMotion != null ? visualMotion.transform.position : transform.position;
+    public Vector3 CastleImpactPosition { get; private set; }
+    internal bool IsFlyingDragon => dragonFlight != null;
+    internal bool RemovalAnimationDone => dragonFlight != null ? dragonFlight.AnimationDone
+        : visualMotion == null || visualMotion.DefeatAnimationDone;
 
     public event Action<Enemy> Arrived;
+    internal event Action FireLaunched;
 
     private void Awake()
     {
@@ -51,13 +57,35 @@ public sealed class Enemy : MonoBehaviour
             ? Mathf.Min(initialSpeed, maximumSpeed)
             : initialSpeed;
         visualMotion?.GroundAtLane();
+        if (dragonFlight != null && target != null)
+            dragonFlight.SetFlightLane(target);
     }
 
     internal void SetPendingAttack(bool pending) => IsPendingAttack = pending;
 
-    internal void AnimateDefeat() => visualMotion?.PlayDefeat();
+    internal void AnimateDefeat()
+    {
+        if (dragonFlight != null)
+            dragonFlight.PlayDefeat();
+        else
+            visualMotion?.PlayDefeat();
+    }
 
-    public bool IsTapTarget(Collider2D hit) => hit == (tapTarget != null ? tapTarget : bodyCollider);
+    internal void CommitDragonAttack()
+    {
+        HasArrived = true;
+        DisableHitZones();
+        FireLaunched?.Invoke();
+    }
+
+    internal void NotifyDragonImpact(Vector3 position)
+    {
+        CastleImpactPosition = position;
+        Arrived?.Invoke(this);
+    }
+
+    public bool IsTapTarget(Collider2D hit) => hit == (tapTarget != null ? tapTarget : bodyCollider)
+        || (dragonFlight != null && dragonFlight.IsExtraHitZone(hit));
 
     internal bool TryMarkDefeated()
     {
@@ -68,19 +96,33 @@ public sealed class Enemy : MonoBehaviour
         IsPendingAttack = false;
         MovementEnabled = false;
         CurrentSpeed = 0f;
+        DisableHitZones();
+        return true;
+    }
+
+    private void DisableHitZones()
+    {
         bodyCollider.enabled = false;
         if (tapTarget != null)
             tapTarget.enabled = false;
-        return true;
+        dragonFlight?.DisableExtraHitZones();
     }
 
     private void Update()
     {
         float deltaTime = Time.deltaTime;
-        if (Time.timeScale <= 0f || deltaTime <= 0f || !MovementEnabled || IsDefeated ||
-            HasArrived || castleTarget == null || !castleTarget.isActiveAndEnabled)
+        if (deltaTime <= 0f || !MovementEnabled || IsDefeated ||
+            castleTarget == null || !castleTarget.isActiveAndEnabled)
             return;
 
+        if (dragonFlight != null)
+        {
+            UpdateDragon(deltaTime);
+            return;
+        }
+
+        if (HasArrived)
+            return;
         Vector2 center = transform.TransformPoint(bodyCollider.offset);
         Vector2 toBoundary = castleTarget.ClosestPoint(center) - center;
         float distance = toBoundary.magnitude;
@@ -101,6 +143,23 @@ public sealed class Enemy : MonoBehaviour
 
         if (travel >= remainingDistance)
             ReachCastle();
+    }
+
+    private void UpdateDragon(float deltaTime)
+    {
+        if (dragonFlight.AdvanceAttack(deltaTime) || HasArrived)
+            return;
+
+        Bounds castle = castleTarget.bounds;
+        Vector3 position = transform.position;
+        float approachX = DragonFlight.ApproachX(castle);
+        position.x = Mathf.MoveTowards(position.x, approachX, GetTravelDistance(deltaTime));
+        transform.position = position;
+        if (position.x != approachX)
+            return;
+
+        CurrentSpeed = 0f;
+        dragonFlight.BeginAttack(castle);
     }
 
     private float GetTravelDistance(float deltaTime)
@@ -126,6 +185,7 @@ public sealed class Enemy : MonoBehaviour
             return;
 
         HasArrived = true;
+        CastleImpactPosition = transform.position;
         Arrived?.Invoke(this);
     }
 }

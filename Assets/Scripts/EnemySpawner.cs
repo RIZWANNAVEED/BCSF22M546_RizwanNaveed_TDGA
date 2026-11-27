@@ -27,7 +27,7 @@ public sealed class EnemySpawner : MonoBehaviour
     [SerializeField, Min(0)] private int progressiveSpawnWeight = 30;
 
     private readonly List<Enemy> activeEnemies = new List<Enemy>();
-    private readonly List<Enemy> defeatAnimations = new List<Enemy>();
+    private readonly List<Enemy> finishingAnimations = new List<Enemy>();
     private readonly int[] spawnedByType = new int[3];
     private float activeTime;
     private float timeUntilNextSpawn;
@@ -63,6 +63,7 @@ public sealed class EnemySpawner : MonoBehaviour
     public event Action<Enemy> EnemyReachedCastle;
     public event Action<Enemy> EnemySpawned;
     public event Action<Enemy> EnemyDefeatedByPlayer;
+    public event Action DragonFireLaunched;
 
     private void Awake()
     {
@@ -87,15 +88,15 @@ public sealed class EnemySpawner : MonoBehaviour
 
     private void Update()
     {
-        for (int i = defeatAnimations.Count - 1; i >= 0; i--)
+        for (int i = finishingAnimations.Count - 1; i >= 0; i--)
         {
-            Enemy enemy = defeatAnimations[i];
-            if (enemy != null && !enemy.DefeatAnimationDone)
+            Enemy enemy = finishingAnimations[i];
+            if (enemy != null && !enemy.RemovalAnimationDone)
                 continue;
 
             if (enemy != null)
                 RemoveEnemyObject(enemy);
-            defeatAnimations.RemoveAt(i);
+            finishingAnimations.RemoveAt(i);
         }
 
         float deltaTime = Time.deltaTime;
@@ -152,12 +153,12 @@ public sealed class EnemySpawner : MonoBehaviour
                 RemoveEnemyObject(enemy);
         }
         activeEnemies.Clear();
-        foreach (Enemy enemy in defeatAnimations)
+        foreach (Enemy enemy in finishingAnimations)
         {
             if (enemy != null)
                 RemoveEnemyObject(enemy);
         }
-        defeatAnimations.Clear();
+        finishingAnimations.Clear();
     }
 
     public int GetSpawnedCount(EnemyType type)
@@ -197,12 +198,12 @@ public sealed class EnemySpawner : MonoBehaviour
             return false;
 
         activeEnemies.Remove(enemy);
-        enemy.Arrived -= HandleArrival;
+        UnsubscribeEnemy(enemy);
         EnemyDefeatedByPlayer?.Invoke(enemy);
         if (animate)
         {
             enemy.AnimateDefeat();
-            defeatAnimations.Add(enemy);
+            finishingAnimations.Add(enemy);
         }
         else
             RemoveEnemyObject(enemy);
@@ -230,6 +231,7 @@ public sealed class EnemySpawner : MonoBehaviour
         Enemy enemy = Instantiate(prefab, point.position, point.rotation, activeEnemiesRoot);
         enemy.Initialize(castleCollider);
         enemy.Arrived += HandleArrival;
+        enemy.FireLaunched += HandleDragonFire;
         activeEnemies.Add(enemy);
         TotalEnemiesSpawned++;
         spawnedByType[(int)enemy.Type]++;
@@ -292,13 +294,27 @@ public sealed class EnemySpawner : MonoBehaviour
         if (!activeEnemies.Remove(enemy))
             return;
 
-        RemoveEnemyObject(enemy);
+        if (enemy.IsFlyingDragon)
+        {
+            UnsubscribeEnemy(enemy);
+            finishingAnimations.Add(enemy);
+        }
+        else
+            RemoveEnemyObject(enemy);
         EnemyReachedCastle?.Invoke(enemy);
+    }
+
+    private void HandleDragonFire() => DragonFireLaunched?.Invoke();
+
+    private void UnsubscribeEnemy(Enemy enemy)
+    {
+        enemy.Arrived -= HandleArrival;
+        enemy.FireLaunched -= HandleDragonFire;
     }
 
     private void RemoveEnemyObject(Enemy enemy)
     {
-        enemy.Arrived -= HandleArrival;
+        UnsubscribeEnemy(enemy);
         enemy.gameObject.SetActive(false);
         Destroy(enemy.gameObject);
     }

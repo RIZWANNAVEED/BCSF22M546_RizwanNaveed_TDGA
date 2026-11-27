@@ -71,7 +71,7 @@ public sealed class CastleHealth : MonoBehaviour
 
         // Record the arrival before damage so end-of-game listeners see the final count.
         EnemyArrived?.Invoke(enemy.Type);
-        ApplyDamage(enemy.CastleDamage, enemy.transform.position);
+        ApplyDamage(enemy.CastleDamage, enemy.CastleImpactPosition);
     }
 
     private void ApplyDamage(int amount, Vector3 worldPosition)

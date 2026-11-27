@@ -37,10 +37,18 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip fastEnemyDeathUrdu;
     [SerializeField] private AudioClip heavyEnemyDeathUrdu;
     [SerializeField] private AudioClip progressiveEnemyDeathUrdu;
+    [Header("Dragon Sounds")]
+    [SerializeField] private AudioClip fastDragonRoar;
+    [SerializeField] private AudioClip heavyDragonRoar;
+    [SerializeField] private AudioClip progressiveDragonRoar;
+    [SerializeField] private AudioClip dragonCry;
+    [SerializeField] private AudioClip dragonBreath;
 
     private readonly float[] gameplayVoices = new float[4];
     private readonly float[] combatVoices = new float[3];
     private readonly float[] explosionVoices = new float[3];
+    private readonly float[] dragonVoices = new float[1];
+    private readonly float[] dragonCries = new float[1];
     private readonly float[] uiVoices = new float[3];
     private int lastCountdownNumber;
     private bool musicStarted;
@@ -71,6 +79,7 @@ public sealed class AudioManager : MonoBehaviour
         {
             enemySpawner.EnemySpawned += OnEnemySpawned;
             enemySpawner.EnemyDefeatedByPlayer += OnImpact;
+            enemySpawner.DragonFireLaunched += OnDragonFire;
         }
         if (destruction != null)
         {
@@ -99,6 +108,7 @@ public sealed class AudioManager : MonoBehaviour
         {
             enemySpawner.EnemySpawned -= OnEnemySpawned;
             enemySpawner.EnemyDefeatedByPlayer -= OnImpact;
+            enemySpawner.DragonFireLaunched -= OnDragonFire;
         }
         if (destruction != null)
         {
@@ -139,6 +149,8 @@ public sealed class AudioManager : MonoBehaviour
                 System.Array.Clear(gameplayVoices, 0, gameplayVoices.Length);
                 System.Array.Clear(combatVoices, 0, combatVoices.Length);
                 System.Array.Clear(explosionVoices, 0, explosionVoices.Length);
+                System.Array.Clear(dragonVoices, 0, dragonVoices.Length);
+                System.Array.Clear(dragonCries, 0, dragonCries.Length);
                 StopCharacterVoice();
                 if (musicSource != null) musicSource.volume = musicVolume;
                 break;
@@ -170,6 +182,7 @@ public sealed class AudioManager : MonoBehaviour
 
     private void OnGameStarted() => PlayGameplayCue(gameStart);
     private void OnCannonFired(Vector3 position, Vector2 direction) => PlayCombatCue(cannonFire);
+    private void OnDragonFire() => PlayGameplayCue(dragonBreath);
 
     private void Update()
     {
@@ -182,8 +195,12 @@ public sealed class AudioManager : MonoBehaviour
 
     private void OnEnemySpawned(Enemy enemy)
     {
-        if (gameManager != null && gameManager.IsGameplayActive)
-            PlayCharacterVoice(VoiceFor(enemy.Type, fastEnemyLaugh, heavyEnemyLaugh, progressiveEnemyLaugh), false);
+        if (gameManager == null || !gameManager.IsGameplayActive)
+            return;
+        if (enemy.IsFlyingDragon)
+            PlayCue(gameplaySource, VoiceFor(enemy.Type, fastDragonRoar, heavyDragonRoar, progressiveDragonRoar),
+                dragonVoices, Time.time, 0.55f);
+        PlayCharacterVoice(VoiceFor(enemy.Type, fastEnemyLaugh, heavyEnemyLaugh, progressiveEnemyLaugh), false);
     }
 
     private void OnImpact(Enemy enemy)
@@ -191,6 +208,8 @@ public sealed class AudioManager : MonoBehaviour
         if (gameManager != null && gameManager.IsGameplayActive)
         {
             PlayCombatCue(cannonballImpact);
+            if (enemy.IsFlyingDragon)
+                PlayCue(gameplaySource, dragonCry, dragonCries, Time.time, 0.78f);
             PlayCharacterVoice(VoiceFor(enemy.Type, fastEnemyDeathUrdu, heavyEnemyDeathUrdu, progressiveEnemyDeathUrdu), true);
         }
     }
@@ -203,7 +222,7 @@ public sealed class AudioManager : MonoBehaviour
         if (characterVoiceSource == null || IsMuted || clip == null)
             return;
 
-        // A recorded death line can interrupt laughter. Two spoken lines never overlap.
+        // Defeat audio can interrupt a spawn cue. Character sounds never overlap.
         if (Time.time < characterVoiceEnd && (!death || playingDeathVoice))
             return;
 
@@ -277,7 +296,7 @@ public sealed class AudioManager : MonoBehaviour
     private void PlayGameplayCue(AudioClip clip) => PlayCue(gameplaySource, clip, gameplayVoices, Time.time);
     private void PlayCombatCue(AudioClip clip) => PlayCue(gameplaySource, clip, combatVoices, Time.time);
 
-    private static void PlayCue(AudioSource source, AudioClip clip, float[] voices, float now)
+    private static void PlayCue(AudioSource source, AudioClip clip, float[] voices, float now, float gain = 1f)
     {
         if (source == null || clip == null)
             return;
@@ -286,7 +305,7 @@ public sealed class AudioManager : MonoBehaviour
         {
             if (voices[i] > now) continue;
             voices[i] = now + clip.length;
-            source.PlayOneShot(clip);
+            source.PlayOneShot(clip, gain);
             return;
         }
     }
