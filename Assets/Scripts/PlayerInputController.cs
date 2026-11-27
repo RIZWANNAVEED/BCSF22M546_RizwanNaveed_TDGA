@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -11,6 +10,7 @@ public sealed class PlayerInputController : MonoBehaviour
 {
     [SerializeField] private Camera worldCamera;
     [SerializeField] private EnemySpawner enemySpawner;
+    [SerializeField] private TurretController cannon;
     [SerializeField] private LayerMask enemyLayer;
 
     private readonly List<Collider2D> enemyHits = new List<Collider2D>();
@@ -33,8 +33,6 @@ public sealed class PlayerInputController : MonoBehaviour
             }
         }
     }
-    public event Action<Vector3, EnemyType> EnemyTargeted;
-
     private void OnEnable()
     {
         EnhancedTouchSupport.Enable();
@@ -93,7 +91,7 @@ public sealed class PlayerInputController : MonoBehaviour
     private void HandlePress(Vector2 screenPosition)
     {
         Camera camera = worldCamera != null ? worldCamera : Camera.main;
-        if (enemySpawner == null || camera == null || !camera.isActiveAndEnabled ||
+        if (enemySpawner == null || cannon == null || camera == null || !camera.isActiveAndEnabled ||
             !camera.pixelRect.Contains(screenPosition) || IsOverUi(screenPosition))
             return;
 
@@ -106,10 +104,7 @@ public sealed class PlayerInputController : MonoBehaviour
         if (enemy == null)
             return;
 
-        Vector3 targetPosition = enemy.transform.position;
-        EnemyType targetType = enemy.Type;
-        if (enemySpawner.TryDefeatEnemy(enemy))
-            EnemyTargeted?.Invoke(targetPosition, targetType);
+        cannon.TryQueueShot(enemy);
     }
 
     private bool IsOverUi(Vector2 screenPosition)
@@ -141,7 +136,7 @@ public sealed class PlayerInputController : MonoBehaviour
         foreach (Collider2D hit in enemyHits)
         {
             Enemy enemy = hit.GetComponentInParent<Enemy>();
-            if (!enemySpawner.CanDefeatEnemy(enemy))
+            if (!enemySpawner.CanReserveAttack(enemy))
                 continue;
 
             float distance = (worldPosition - (Vector2)hit.bounds.center).sqrMagnitude;

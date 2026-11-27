@@ -5,14 +5,16 @@ using UnityEngine.UI;
 public sealed class AudioManager : MonoBehaviour
 {
     [SerializeField] private GameManager gameManager;
-    [SerializeField] private PlayerInputController playerInput;
+    [SerializeField] private TurretController cannon;
+    [SerializeField] private EnemySpawner enemySpawner;
     [SerializeField] private CastleHealth castleHealth;
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource gameplaySource;
     [SerializeField] private AudioSource uiSource;
     [SerializeField] private AudioClip countdownTick;
     [SerializeField] private AudioClip gameStart;
-    [SerializeField] private AudioClip enemyDefeat;
+    [SerializeField] private AudioClip cannonFire;
+    [SerializeField] private AudioClip cannonballImpact;
     [SerializeField] private AudioClip castleHit;
     [SerializeField] private AudioClip castleDestroyed;
     [SerializeField] private AudioClip buttonClick;
@@ -25,6 +27,7 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private Text muteLabel;
 
     private readonly float[] gameplayVoices = new float[4];
+    private readonly float[] combatVoices = new float[3];
     private readonly float[] uiVoices = new float[3];
     private int lastCountdownNumber;
     private bool musicStarted;
@@ -48,7 +51,8 @@ public sealed class AudioManager : MonoBehaviour
             gameManager.GameStarted += OnGameStarted;
             gameManager.GameEnded += OnGameEnded;
         }
-        if (playerInput != null) playerInput.EnemyTargeted += OnEnemyTargeted;
+        if (cannon != null) cannon.CannonFired += OnCannonFired;
+        if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer += OnImpact;
         if (castleHealth != null)
         {
             castleHealth.DamageTaken += OnCastleHit;
@@ -66,7 +70,8 @@ public sealed class AudioManager : MonoBehaviour
             gameManager.GameStarted -= OnGameStarted;
             gameManager.GameEnded -= OnGameEnded;
         }
-        if (playerInput != null) playerInput.EnemyTargeted -= OnEnemyTargeted;
+        if (cannon != null) cannon.CannonFired -= OnCannonFired;
+        if (enemySpawner != null) enemySpawner.EnemyDefeatedByPlayer -= OnImpact;
         if (castleHealth != null)
         {
             castleHealth.DamageTaken -= OnCastleHit;
@@ -99,6 +104,7 @@ public sealed class AudioManager : MonoBehaviour
                 StopMusic();
                 if (gameplaySource != null) gameplaySource.Stop();
                 System.Array.Clear(gameplayVoices, 0, gameplayVoices.Length);
+                System.Array.Clear(combatVoices, 0, combatVoices.Length);
                 break;
             case GameState.Playing:
                 if (gameplaySource != null) gameplaySource.UnPause();
@@ -125,7 +131,12 @@ public sealed class AudioManager : MonoBehaviour
     }
 
     private void OnGameStarted() => PlayGameplayCue(gameStart);
-    private void OnEnemyTargeted(Vector3 position, EnemyType type) => PlayGameplayCue(enemyDefeat);
+    private void OnCannonFired(Vector3 position, Vector2 direction) => PlayCombatCue(cannonFire);
+    private void OnImpact(Enemy enemy)
+    {
+        if (gameManager != null && gameManager.IsGameplayActive)
+            PlayCombatCue(cannonballImpact);
+    }
     private void OnCastleDestroyed() => PlayGameplayCue(castleDestroyed);
     private void OnButtonClick() => PlayCue(uiSource, buttonClick, uiVoices, Time.unscaledTime);
 
@@ -163,6 +174,7 @@ public sealed class AudioManager : MonoBehaviour
     }
 
     private void PlayGameplayCue(AudioClip clip) => PlayCue(gameplaySource, clip, gameplayVoices, Time.time);
+    private void PlayCombatCue(AudioClip clip) => PlayCue(gameplaySource, clip, combatVoices, Time.time);
 
     private static void PlayCue(AudioSource source, AudioClip clip, float[] voices, float now)
     {

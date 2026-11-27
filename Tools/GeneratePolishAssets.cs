@@ -5,7 +5,7 @@ using System.Drawing.Imaging;
 using System.IO;
 
 // Run with PowerShell and System.Drawing. All artwork and waveforms are generated from these shapes and notes.
-public static class GeneratePolishAssets
+public static partial class GeneratePolishAssets
 {
     private static readonly Color Ink = C(0x223541);
     private static Color C(int rgb) { return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255); }

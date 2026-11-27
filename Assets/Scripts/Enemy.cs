@@ -21,6 +21,7 @@ public sealed class Enemy : MonoBehaviour
     public float CurrentSpeed { get; private set; }
     public bool HasArrived { get; private set; }
     public bool IsDefeated { get; private set; }
+    public bool IsPendingAttack { get; private set; }
     public bool MovementEnabled { get; set; } = true;
 
     public event Action<Enemy> Arrived;
@@ -39,10 +40,13 @@ public sealed class Enemy : MonoBehaviour
 
         castleTarget = target;
         HasArrived = false;
+        IsPendingAttack = false;
         CurrentSpeed = enemyType == EnemyType.Progressive
             ? Mathf.Min(initialSpeed, maximumSpeed)
             : initialSpeed;
     }
+
+    internal void SetPendingAttack(bool pending) => IsPendingAttack = pending;
 
     internal bool TryMarkDefeated()
     {
@@ -50,6 +54,7 @@ public sealed class Enemy : MonoBehaviour
             return false;
 
         IsDefeated = true;
+        IsPendingAttack = false;
         MovementEnabled = false;
         CurrentSpeed = 0f;
         bodyCollider.enabled = false;
@@ -102,8 +107,12 @@ public sealed class Enemy : MonoBehaviour
 
     private void ReachCastle()
     {
-        HasArrived = true;
         CurrentSpeed = 0f;
+        // Keep a reserved enemy visible at the boundary until its cannonball arrives.
+        if (IsPendingAttack)
+            return;
+
+        HasArrived = true;
         Arrived?.Invoke(this);
     }
 }

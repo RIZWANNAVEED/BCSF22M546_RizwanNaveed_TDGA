@@ -176,7 +176,10 @@ public sealed class GameManager : MonoBehaviour
         CurrentState = result;
         SetGameplayEnabled(false);
         if (enemySpawner != null)
+        {
+            enemySpawner.ResolvePendingAttacks();
             enemySpawner.ClearAllEnemies();
+        }
         HideCountdown();
         float remaining = result == GameState.Victory ? 0f : ReadGameplayClock();
         // CastleHealth publishes the last arrival and damage before CastleDestroyed.

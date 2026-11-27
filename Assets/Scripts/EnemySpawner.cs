@@ -35,6 +35,7 @@ public sealed class EnemySpawner : MonoBehaviour
     public bool IsSpawning { get; private set; }
     public bool SpawningAllowed { get; private set; } = true;
     public int TotalEnemiesSpawned { get; private set; }
+    public int MaximumActiveEnemies => maximumActiveEnemies;
 
     public float CurrentSpawnInterval
     {
@@ -146,21 +147,45 @@ public sealed class EnemySpawner : MonoBehaviour
         return index >= 0 && index < spawnedByType.Length ? spawnedByType[index] : 0;
     }
 
-    public bool CanDefeatEnemy(Enemy enemy)
+    private bool IsAvailableEnemy(Enemy enemy)
     {
         return enemy != null && enemy.isActiveAndEnabled && !enemy.HasArrived &&
             !enemy.IsDefeated && activeEnemies.Contains(enemy);
     }
 
-    public bool TryDefeatEnemy(Enemy enemy)
+    public bool CanReserveAttack(Enemy enemy) => IsAvailableEnemy(enemy) && !enemy.IsPendingAttack;
+
+    public bool TryReserveAttack(Enemy enemy)
     {
-        if (!CanDefeatEnemy(enemy) || !enemy.TryMarkDefeated())
+        if (!CanReserveAttack(enemy))
+            return false;
+
+        enemy.SetPendingAttack(true);
+        return true;
+    }
+
+    public void CancelAttack(Enemy enemy)
+    {
+        if (IsAvailableEnemy(enemy))
+            enemy.SetPendingAttack(false);
+    }
+
+    public bool TryCompleteAttack(Enemy enemy)
+    {
+        if (!IsAvailableEnemy(enemy) || !enemy.IsPendingAttack || !enemy.TryMarkDefeated())
             return false;
 
         activeEnemies.Remove(enemy);
         RemoveEnemyObject(enemy);
         EnemyDefeatedByPlayer?.Invoke(enemy);
         return true;
+    }
+
+    public void ResolvePendingAttacks()
+    {
+        // Called after combat is disabled, before final statistics are captured.
+        for (int i = activeEnemies.Count - 1; i >= 0; i--)
+            TryCompleteAttack(activeEnemies[i]);
     }
 
     private void TrySpawnEnemy()

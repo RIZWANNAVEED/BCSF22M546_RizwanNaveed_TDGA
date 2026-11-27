@@ -335,6 +335,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputController
   worldCamera: {fileID: 330585545}
   enemySpawner: {fileID: 443624030}
+  cannon: {fileID: 1993055482}
   enemyLayer:
     serializedVersion: 2
     m_Bits: 256
@@ -1069,9 +1070,9 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1740608955}
     - target: {fileID: 6398982616487583196, guid: 54948daa14d202b428235aed0876b27c, type: 3}
-      propertyPath: playerInput
+      propertyPath: enemySpawner
       value: 
-      objectReference: {fileID: 45603087}
+      objectReference: {fileID: 443624030}
     - target: {fileID: 7446698226967629605, guid: 54948daa14d202b428235aed0876b27c, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -1405,11 +1406,6 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: 'Total Enemies Killed: 0'
---- !u!4 &417726853 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8149219028650101344, guid: 54948daa14d202b428235aed0876b27c, type: 3}
-  m_PrefabInstance: {fileID: 344294478}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &443624028
 GameObject:
   m_ObjectHideFlags: 0
@@ -3313,12 +3309,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GamePresentation
   gameManager: {fileID: 1740608955}
-  playerInput: {fileID: 45603087}
+  cannon: {fileID: 1993055482}
+  enemySpawner: {fileID: 443624030}
   castleHealth: {fileID: 1911271550}
   castleArt: {fileID: 590199007}
-  turretPivot: {fileID: 417726853}
   countdownArt: {fileID: 1679399316}
   spark: {fileID: 21300000, guid: f01e0c00de6382146a1a1df135bf293c, type: 3}
+  muzzleFlare: {fileID: 21300000, guid: 5dd44d0a3a51eea42950dd0f95a9fe3a, type: 3}
+  smokePuff: {fileID: 21300000, guid: 040f9b610ac23514080d5ffd773e4933, type: 3}
 --- !u!1 &1056519405
 GameObject:
   m_ObjectHideFlags: 0
@@ -4012,14 +4010,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
   gameManager: {fileID: 1740608955}
-  playerInput: {fileID: 45603087}
+  cannon: {fileID: 1993055482}
+  enemySpawner: {fileID: 443624030}
   castleHealth: {fileID: 1911271550}
   musicSource: {fileID: 1482461763}
   gameplaySource: {fileID: 178643805}
   uiSource: {fileID: 563780645}
   countdownTick: {fileID: 8300000, guid: 8cfb3f6096778e749b40db88ffe2bb4f, type: 3}
   gameStart: {fileID: 8300000, guid: 9b3c3929a8e74e04297d324dc14f3503, type: 3}
-  enemyDefeat: {fileID: 8300000, guid: e4c706ea826d27344a06444f460a320a, type: 3}
+  cannonFire: {fileID: 8300000, guid: 51d8e26f15933b94bb4357e434ce8f8d, type: 3}
+  cannonballImpact: {fileID: 8300000, guid: d33a1890227232c428c709d00ccfbaee, type: 3}
   castleHit: {fileID: 8300000, guid: a8953e8ed834c904c96164ca311dd393, type: 3}
   castleDestroyed: {fileID: 8300000, guid: 1cb6a205620dcfe4baeeef0f354d7c57, type: 3}
   buttonClick: {fileID: 8300000, guid: 85b376ee62d14ca4d82038039ee69260, type: 3}
@@ -5298,6 +5298,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CastleHealth
   maximumHealth: 100
   enemySpawner: {fileID: 443624030}
+--- !u!114 &1993055482 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6398982616487583196, guid: 54948daa14d202b428235aed0876b27c, type: 3}
+  m_PrefabInstance: {fileID: 344294478}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: afa7b855e8001fa418e7e3487fd16331, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TurretController
 --- !u!1 &2030402834
 GameObject:
   m_ObjectHideFlags: 0
