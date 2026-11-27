@@ -33,6 +33,7 @@ public sealed class EnemySpawner : MonoBehaviour
     private int scheduleChangedFrame;
 
     public bool IsSpawning { get; private set; }
+    public bool SpawningAllowed { get; private set; } = true;
     public int TotalEnemiesSpawned { get; private set; }
 
     public float CurrentSpawnInterval
@@ -99,7 +100,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
     public void StartSpawning()
     {
-        if (IsSpawning || !isActiveAndEnabled)
+        if (IsSpawning || !SpawningAllowed || !isActiveAndEnabled)
             return;
 
         IsSpawning = true;
@@ -109,6 +110,13 @@ public sealed class EnemySpawner : MonoBehaviour
     public void StopSpawning()
     {
         IsSpawning = false;
+    }
+
+    public void SetSpawningAllowed(bool allowed)
+    {
+        SpawningAllowed = allowed;
+        if (!allowed)
+            StopSpawning();
     }
 
     // Start a fresh schedule and clear statistics while preserving the running or stopped state.

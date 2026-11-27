@@ -12,6 +12,7 @@ public sealed class CastleHealth : MonoBehaviour
     public int CurrentHealth => Mathf.Min(health, MaximumHealth);
     public float NormalizedHealth => (float)CurrentHealth / MaximumHealth;
     public bool IsDestroyed { get; private set; }
+    public bool DamageEnabled { get; set; } = true;
 
     public event Action HealthChanged;
     public event Action<DamageInfo> DamageTaken;
@@ -65,6 +66,9 @@ public sealed class CastleHealth : MonoBehaviour
 
     private void HandleEnemyArrival(Enemy enemy)
     {
+        if (!DamageEnabled || IsDestroyed)
+            return;
+
         // Record the arrival before damage so end-of-game listeners see the final count.
         EnemyArrived?.Invoke(enemy.Type);
         ApplyDamage(enemy.CastleDamage, enemy.transform.position);
@@ -72,7 +76,7 @@ public sealed class CastleHealth : MonoBehaviour
 
     private void ApplyDamage(int amount, Vector3 worldPosition)
     {
-        if (amount <= 0 || IsDestroyed)
+        if (amount <= 0 || IsDestroyed || !DamageEnabled)
             return;
 
         int applied = Mathf.Min(amount, CurrentHealth);
