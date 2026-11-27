@@ -1,0 +1,47 @@
+# Unity-generated caches, logs, builds, and per-user settings
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Generated IDE files
+/.vs/
+/.idea/
+/.gradle/
+/ExportedObj/
+/*.csproj
+/*.sln
+/*.slnx
+/*.suo
+/*.user
+/*.userprefs
+
+# Build artifacts and crash reports
+*.apk
+*.aab
+*.unitypackage
+sysinfo.txt
+
+# Local secrets and Android signing credentials
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.npmrc
+local.properties
+keystore.properties
+credentials.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
